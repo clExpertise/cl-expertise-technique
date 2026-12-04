@@ -1,0 +1,42 @@
+name: Publier le site sur GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une seule publication à la fois, sans annuler celle déjà en cours
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # 1. Prépare le site (dossier dist) et l'envoie comme artefact « github-pages »
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le dépôt
+        uses: actions/checkout@v6
+      - name: Configurer GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Préparer le site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  # 2. Publie l'artefact préparé par le job précédent
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publier
+        id: deployment
+        uses: actions/deploy-pages@v5
