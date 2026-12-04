@@ -6,23 +6,49 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 
-  /* ---------- Menu mobile ---------- */
-  const menu = $('#mobile-menu');
+  /* ---------- Menu : l'île s'étend (morph clip-path depuis la position de l'île) ---------- */
+  const menu = $('#island-menu');
+  const island = $('#island');
   const openBtn = $('.menu-btn');
-  if (menu && openBtn) {
+  if (menu && openBtn && island) {
     const closeBtn = $('.close', menu);
-    $$('nav a', menu).forEach((a, i) => a.style.setProperty('--i', i));
+    const syncShape = () => {
+      const m = menu.getBoundingClientRect(), r = island.getBoundingClientRect();
+      menu.style.setProperty('--il', Math.max(0, r.left - m.left) + 'px');
+      menu.style.setProperty('--ir', Math.max(0, m.right - r.right) + 'px');
+    };
     const setOpen = (open) => {
+      if (open) syncShape();
       menu.classList.toggle('open', open);
       document.body.classList.toggle('menu-open', open);
       openBtn.setAttribute('aria-expanded', String(open));
       menu.setAttribute('aria-hidden', String(!open));
-      if (open) closeBtn.focus(); else openBtn.focus({ preventScroll: true });
+      if (open) closeBtn.focus({ preventScroll: true }); else openBtn.focus({ preventScroll: true });
     };
+    syncShape();
+    window.addEventListener('resize', syncShape);
     openBtn.addEventListener('click', () => setOpen(true));
     closeBtn.addEventListener('click', () => setOpen(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && menu.classList.contains('open')) setOpen(false); });
     $$('a', menu).forEach((a) => a.addEventListener('click', () => setOpen(false)));
+  }
+
+  /* ---------- Tableau d'îles : vivant seulement quand il est visible ---------- */
+  const board = $('.board');
+  if (board) {
+    const timer = $('[data-timer]', board);
+    let secs = 21, tick = null;
+    const start = () => {
+      board.classList.add('live');
+      if (timer && !tick && !reduceMotion) tick = setInterval(() => {
+        secs++; timer.textContent = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`;
+      }, 1000);
+    };
+    const stop = () => { if (!reduceMotion) board.classList.remove('live'); clearInterval(tick); tick = null; };
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(([en]) => (en.isIntersecting ? start() : stop()), { threshold: 0.15 }).observe(board);
+    } else start();
+    if (reduceMotion) board.classList.add('live');
   }
 
   /* ---------- Apparitions ---------- */
@@ -95,6 +121,7 @@
     buttons.forEach((b) => b.addEventListener('click', () => {
       buttons.forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       filter = b.dataset.filter;
+      seg.className = seg.className.replace(/\bacc-\w+/g, '').trim() + ' acc-' + (b.dataset.acc || 'teal');
       moveThumb(b);
       b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
       apply();
@@ -119,6 +146,8 @@
     const open = (id, push = true) => {
       const m = data.find((x) => x.id === Number(id));
       if (!m) return;
+      const accs = { decision: 'blue', maintenance: 'orange', contrats: 'yellow', securite: 'red', patrimoine: 'green' };
+      sheet.className = 'sheet acc-' + (accs[m.category] || 'blue');
       $('.cat', sheet).textContent = `Prestation ${pad(m.id)} · ${m.label}`;
       $('h2', sheet).textContent = m.title;
       $('.desc', sheet).textContent = m.description;

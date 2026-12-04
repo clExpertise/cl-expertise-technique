@@ -1,4 +1,4 @@
-# Nouveau site CL Expertise Technique (style Apple, multi-pages)
+# Nouveau site CL Expertise Technique (style Apple sombre « Dynamic Island », multi-pages)
 
 Ce dossier remplace le contenu de `dist/`. Aucune compilation n'est nécessaire.
 
